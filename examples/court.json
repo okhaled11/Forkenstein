@@ -1,0 +1,17 @@
+{
+  "reason": "Support file names without a containing directory.",
+  "requirements": [
+    {
+      "id": "bare",
+      "label": "Bare file name",
+      "cases": [
+        {
+          "args": [
+            "readme.md"
+          ],
+          "expected": "readme.md"
+        }
+      ]
+    }
+  ]
+}

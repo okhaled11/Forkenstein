@@ -1,0 +1,15 @@
+name: Feature proposal
+description: Suggest an improvement to selection or integration.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What decision is hard to make today?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: What example would show this working?
+    validations:
+      required: true

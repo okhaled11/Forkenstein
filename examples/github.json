@@ -1,0 +1,42 @@
+{
+  "feature": "Escape text for a JavaScript regular expression",
+  "licenses": ["MIT"],
+  "queries": [
+    {
+      "q": "escape-string-regexp in:name language:JavaScript"
+    }
+  ],
+  "limit": 8,
+  "shortlist": 1,
+  "maxFiles": 8,
+  "requirements": [
+    {
+      "id": "literal",
+      "label": "Escape a literal dot and plus",
+      "terms": ["replace", "escapeStringRegexp"],
+      "cases": [
+        {
+          "args": ["a.b+c"],
+          "expected": "a\\.b\\+c"
+        }
+      ]
+    },
+    {
+      "id": "plain",
+      "label": "Preserve plain text",
+      "cases": [
+        {
+          "args": ["abc"],
+          "expected": "abc"
+        }
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "id": "escape",
+      "repo": "sindresorhus/escape-string-regexp",
+      "entry": "index.js"
+    }
+  ]
+}

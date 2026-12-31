@@ -1,0 +1,13 @@
+{
+  "mcp": {
+    "forkenstein": {
+      "type": "local",
+      "command": [
+        "node",
+        "/absolute/path/to/forkenstein/mcp.mjs",
+        "/absolute/path/to/project"
+      ],
+      "enabled": true
+    }
+  }
+}

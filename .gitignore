@@ -1,0 +1,16 @@
+.forkenstein/
+node_modules/
+*.tgz
+.env
+.env.*
+.npmrc
+*.pem
+*.key
+*.pfx
+*.p12
+credentials.json
+*.zip
+*.log
+coverage/
+dist/
+.DS_Store

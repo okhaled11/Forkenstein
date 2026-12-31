@@ -1,0 +1,44 @@
+{
+  "name": "forkenstein",
+  "version": "2.0.0",
+  "author": "Omar Khaled",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "Compare reusable code against a project-specific acceptance contract.",
+  "bin": {
+    "forkenstein": "cli.mjs",
+    "forkenstein-mcp": "mcp.mjs"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "test": "node --test test/*.test.mjs",
+    "demo": "node cli.mjs demo"
+  },
+  "files": [
+    "vendor",
+    "mcp.mjs",
+    "integrations",
+    "scripts",
+    "test",
+    "ARCHITECTURE.md",
+    "CHANGELOG.md",
+    "RELEASING.md",
+    "CONTRIBUTING.md",
+    ".github/workflows/test.yml",
+    "cli.mjs",
+    "lib",
+    "demo",
+    "examples",
+    "SKILL.md",
+    "agents",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "SECURITY.md",
+    "docs"
+  ]
+}

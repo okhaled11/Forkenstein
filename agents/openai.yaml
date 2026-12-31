@@ -1,0 +1,4 @@
+interface:
+  display_name: "Forkenstein"
+  short_description: "Compare reusable code with three parallel agents"
+  default_prompt: "Use $forkenstein with three parallel agents to compare implementations for my project and explain the evidence for each choice."

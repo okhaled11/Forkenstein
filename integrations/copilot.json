@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "forkenstein": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "/absolute/path/to/forkenstein/mcp.mjs",
+        "/absolute/path/to/project"
+      ]
+    }
+  }
+}

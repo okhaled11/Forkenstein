@@ -1,0 +1,17 @@
+{
+  "reason": "Windows drive roots contain no leaf name.",
+  "requirements": [
+    {
+      "id": "driveRoot",
+      "label": "Drive root",
+      "cases": [
+        {
+          "args": [
+            "C:\\"
+          ],
+          "expected": ""
+        }
+      ]
+    }
+  ]
+}

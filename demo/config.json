@@ -1,0 +1,78 @@
+{
+  "feature": "Return a file name from Windows and POSIX paths",
+  "licenses": ["MIT"],
+  "requirements": [
+    {
+      "id": "windows",
+      "label": "Windows separators",
+      "terms": ["split"],
+      "cases": [
+        {
+          "args": ["C:\\work\\note.txt"],
+          "expected": "note.txt"
+        }
+      ]
+    },
+    {
+      "id": "posix",
+      "label": "POSIX separators",
+      "cases": [
+        {
+          "args": ["/tmp/note.txt"],
+          "expected": "note.txt"
+        }
+      ]
+    },
+    {
+      "id": "suffix",
+      "label": "Trailing separators",
+      "required": false,
+      "cases": [
+        {
+          "args": ["a/b/"],
+          "expected": "b"
+        }
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "id": "simple",
+      "local": "simple",
+      "license": "MIT",
+      "entry": "index.mjs"
+    },
+    {
+      "id": "portable",
+      "local": "portable",
+      "license": "MIT",
+      "entry": "index.mjs"
+    }
+  ],
+  "assemblies": [
+    {
+      "id": "combined",
+      "entry": "index.mjs",
+      "parts": [
+        {
+          "from": "simple",
+          "file": "index.mjs",
+          "to": "leaf.mjs",
+          "reason": "Select final path segment"
+        },
+        {
+          "from": "portable",
+          "file": "normalize.mjs",
+          "to": "normalize.mjs",
+          "reason": "Normalize separators"
+        },
+        {
+          "from": "portable",
+          "file": "adapter.mjs",
+          "to": "index.mjs",
+          "reason": "Trim trailing separators before selection"
+        }
+      ]
+    }
+  ]
+}

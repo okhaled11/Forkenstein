@@ -1,0 +1,24 @@
+name: Reproducible bug
+description: Report unexpected CLI behavior using synthetic data.
+body:
+  - type: markdown
+    attributes:
+      value: "Keep private code and credentials out of issues. See SECURITY.md for sensitive reports."
+  - type: input
+    id: version
+    attributes:
+      label: Forkenstein version, Node version and OS
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal steps and redacted contract
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed results
+    validations:
+      required: true
