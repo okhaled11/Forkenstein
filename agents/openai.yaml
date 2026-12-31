@@ -1,4 +1,4 @@
 interface:
   display_name: "Forkenstein"
-  short_description: "Compare reusable code with three parallel agents"
-  default_prompt: "Use $forkenstein with three parallel agents to compare implementations for my project and explain the evidence for each choice."
+  short_description: "Find real GitHub implementations with pinned evidence"
+  default_prompt: "Use $forkenstein to search GitHub, compare actual source files, and cite the best matching repository without writing project files."

@@ -1,19 +1,30 @@
 ---
 name: forkenstein
-description: Compare open-source implementations of a feature for the current project using three parallel agents. Use when choosing a library, selecting reusable code, explaining tradeoffs between repositories, or challenging a past Forkenstein decision.
+description: Search public GitHub for existing implementations, inspect pinned files and compare reuse options. Use for Forkenstein requests, library selection, feature reuse, or explaining what won and why.
 ---
 
 # Forkenstein
 
 Use the current session to coordinate three real workers. If delegated a single role, perform only that role and return evidence directly. Never spawn nested workers.
 
-## Use the bundled CLI
+## GitHub first
 
-For v2 read docs/V2.md when using advanced commands. Include `--alternatives` to test supported runtime APIs. Review `tournament`, `confidence`, `genome <id>` and `graph <id>`. Plan with `extract <id> <file>` before implementing. A stored `verify` checks snapshot integrity. An export such as `extract combined index.mjs --docker --out vendor/helper` retests the subset. Rehearse with `transplant <id> --preview --docker`. Use `undo vendor/helper` to move a matching unchanged export to rollback storage when requested. Keep model-proposed expected values provisional until reviewed. Do not send private names to external registries without authorization.
+For a normal feature request, search GitHub before designing or coding. Resolve cli.mjs relative to this installed SKILL.md, even when the working directory is a different project. Never clone or reinstall Forkenstein in the project. Do not create config files, scripts, reports, or directories there for research.
+
+1. Read the target stack. Translate the feature into concise public technical search terms, including English synonyms for Arabic requests. Never transmit the full user message, secrets, private identifiers or local paths. Respect offline or fixed-candidate requests.
+2. Have the Scout run the actual bundled command from the target directory. Example: `node "<skill-directory>/cli.mjs" find "drag and drop" --query "sortable list react" --term draggable --term sortable --json`. Repeat with a different vocabulary when results are sparse. If the command is unavailable, inspect real public source files through available GitHub tools. If search fails, report the failure. Never substitute a demo, guessed library, local rewrite or generated adapter.
+3. Inspect the linked implementation and its license at the pinned commit. Prefer multiple independent repositories. Check which symbols implement the requested behavior and open surrounding source before relying on a text match. When the user requests implementation, reuse an existing upstream package or identifiable source within the user's scope and permissions. Limit new code to necessary integration. If no donor fits, explain what is missing and stop unless the user explicitly requests a custom fallback.
+4. In the user's language, name the leading repository, link to exact file lines, state the license evidence, strongest alternative, and what was actually tested. Distinguish a promising source from a verified winner. If asked who won, link the donor again. Never claim that an agent-created solution won the GitHub search.
+
+Use `find` alone for discovery. It writes no project files or persistent reports. Use the full pipeline only when tests, a saved report, or an export are needed. Feed JSON to `run --config -` over stdin and include explicit public queries or pinned GitHub candidates. Supply acceptance cases before ranking. Use `--docker` for external code when available. If unavailable, keep the recommendation provisional. Use `--local-only` exclusively for explicitly requested local comparisons.
+
+## Advanced commands
+
+Read docs/V2.md for advanced commands. Use `tournament`, `confidence`, `genome <id>`, `graph <id>` and `extract <id> <file>` to inspect saved results. Rehearse with `transplant <id> --preview --docker`. Use `undo vendor/helper` to move an unchanged export to rollback storage when requested. Keep model-proposed expected values provisional until reviewed. Do not send private names to external registries without authorization.
 
 Resolve `cli.mjs` relative to this SKILL.md. Run `node "<skill-directory>/cli.mjs" inspect` from the target project. Read the bundled README.md for the contract schema, limitations and commands. Keep the current working directory in the target. For a demo, run `demo` and open the printed report.
 
-When asked to evaluate real code, prepare a local JSON contract using the target's constraints and the user's feature. Use a fresh filename if a config already exists. Supply queries only when public search is appropriate. For adapters and mixed solutions, define explicit file mappings in assemblies. Run `run --config <file>`, adding `--docker` when a suitable lab is available. Never run external code using trusted-local. Use `challenge` for a new repository or `optimize` to rerank stored measurements.
+Never run external code using trusted-local. Use `challenge` for a new repository or `optimize` to rerank stored measurements.
 
 Use native workers for the workflow below. If native workers are unavailable and the user permits Codex model calls with the report contents, the CLI's `review` command launches three independent read-only assessments. Do not run both review paths by default. Native assessments belong in the final response, while the HTML review count covers CLI reviews only.
 
@@ -26,7 +37,7 @@ Read the project constraints and request. Give every worker the same feature, ma
 Spawn Scout, Integrator and Verifier in parallel before waiting for any result. If the runtime cannot run all three, disclose the missing roles and mark any single-session analysis provisional. Never simulate independent reports.
 
 1. **Scout** searches for candidates, including lesser-known alternatives. Deduplicate forks by origin. Return a shortlist with pinned versions or commits, relevant symbols, source links, license evidence, and omissions. Separate documentation claims from code inspection. For supplied candidates stay within scope.
-2. **Integrator** checks the target's actual imports, runtime, dependency constraints and build settings. Compare using a package, extracting a component, composing parts and local implementation where applicable. Identify the smallest change and what each alternative would cost. Map each proposed part to a requirement and its source.
+2. **Integrator** checks target imports, runtime, dependencies and build settings. Compare existing donor packages and file reuse. Map every proposed part to a requirement and source.
 3. **Verifier** designs independent edge cases and runs identical checks on each candidate where possible. Seek a counterexample to each proposed solution. Record inputs, expected and observed outputs, environment and reproducible commands. Mark unavailable tests unknown.
 
 ## Share and challenge
@@ -41,4 +52,4 @@ Run `verify` before staging. Use `trace <candidate> [file]` to show where each s
 
 For each candidate and requirement, show verified, failed, inspected, claimed, disputed or unknown with evidence. Prefer reproducible results on the target over README claims. Never decide by votes or stars. Exclude mandatory failures. Keep unresolved mandatory checks or missing reuse rights provisional. Compare eligible options using the user's priorities and explain ties. Evaluate combined parts together before recommending a mixture as verified.
 
-Report in the user's language. Include search limits, actual roles completed, coverage matrix, and for each chosen part give its origin, why needed, strongest rejected alternative, decisive evidence and what would reverse the choice. If none qualifies, give the smallest missing check or local fallback. On challenge, evaluate the new candidate with the same cases. Only change the project if implementation was requested. Preserve required attribution and verify the integrated result.
+Report search limits, actual roles completed, unmet checks and what would reverse the choice. On challenge, evaluate the new candidate with the same cases. Only change the project if implementation was requested. Preserve required attribution and verify the integrated result.

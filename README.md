@@ -1,6 +1,6 @@
 # ⚡ Forkenstein
 
-**v2.0.0** · [MIT License](LICENSE) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+**v2.1.0** · [MIT License](LICENSE) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 **Which implementation fits your project, and what evidence would change that decision?**
 
@@ -8,9 +8,36 @@ Forkenstein is a Node.js CLI and a Codex skill for comparing reusable code. Give
 
 [Quick start](#quick-start) · [Commands](#commands) · [Configuration](#configuration) · [Three agents](#three-agents) · [Decision rules](#decision-rules) · [Safety](#safety)
 
-![Forkenstein dashboard showing the combined implementation passing all three example checks](docs/dashboard.png)
-
 ## Quick start
+
+### Install the Codex skill once
+
+Use Node.js 22.12+ and npm. Run this command from any directory. On Windows you can use `npx.cmd`.
+
+```sh
+npx --yes --package=https://codeload.github.com/okhaled11/Forkenstein/tar.gz/v2.1.0 forkenstein install-skill
+```
+
+Open a new Codex session in any project. Try **$forkenstein find a JavaScript slug generator that handles Unicode. Show the original GitHub files and explain the tradeoffs.** The skill lives in `$CODEX_HOME/skills/forkenstein` or `~/.codex/skills/forkenstein`. Repeating the same install keeps a matching copy. Replacing an earlier Forkenstein installation saves a backup outside the skills directory.
+
+### Use the CLI directly
+
+```sh
+npm install -g https://codeload.github.com/okhaled11/Forkenstein/tar.gz/v2.1.0
+forkenstein find "slugify" --language JavaScript --term normalize --term replace
+```
+
+Already installed the CLI? Run `forkenstein install-skill` to enable the Codex skill. For a manual download use the [versioned ZIP](https://github.com/okhaled11/Forkenstein/archive/refs/tags/v2.1.0.zip), extract it, then run `node cli.mjs install-skill` inside the extracted folder.
+
+**What did GitHub actually provide?** `find` searches public repositories using several query variants, screens up to six repositories and examines up to eight files per sample. Add repeated `--query` options for synonyms and `--term` for implementation terms. Use `--json` for metadata, excluded sources, gaps and commit-pinned file links. This is text inspection. A match is a lead for review, never a passing test. Search terms go to GitHub. Use public keywords only.
+
+**What can win?** In a standard evaluation, only a directly inspected GitHub repository passing the mandatory cases and reuse gate can win. Local code, runtime wrappers and assemblies are comparison-only baselines, even if they pass. No qualifying repository means no verified winner. Use `--local-only` or `"localOnly": true` for a deliberate offline comparison without GitHub inputs. The bundled demo illustrates offline scoring only.
+
+**Where do files go?** `find` runs in memory. No config, clone or project output is needed. Use `run --config -` for JSON on stdin. Full comparisons store their artifacts outside the target project. `forkenstein storage` prints the location. Only explicit actions such as `init`, `stage` and `extract --out` write into the target.
+
+### Offline demo from a checkout
+
+![Offline comparison dashboard](docs/dashboard.png)
 
 From the directory containing `cli.mjs`, use Node.js 22.12+ and npm. Bundled Tree-sitter grammars allow offline analysis without an install step. The demo works without Docker, a GitHub token or a model account.
 
@@ -45,7 +72,7 @@ node cli.mjs stage combined vendor/path-helper
 
 ### Use it from another project
 
-Run `npm link` once from this directory to register the local `forkenstein` command. In a target project, use `forkenstein inspect` or `forkenstein run`. Alternatively invoke `node "/absolute/path/to/forkenstein/cli.mjs" inspect`. All project paths and output refer to your current working directory. Add `.forkenstein/` to the target's `.gitignore` before committing changes.
+Run `npm link` once from this directory to register the local `forkenstein` command. In a target project, use `forkenstein inspect` or `forkenstein find "feature"`. Alternatively invoke `node "/absolute/path/to/forkenstein/cli.mjs" inspect`.
 
 For Codex, copy the complete release folder including `vendor/` and all license files into `~/.codex/skills/forkenstein/`. Omit generated runs. Start a new session and try:
 
@@ -93,7 +120,7 @@ The examples use the checkout directly. After linking, substitute `forkenstein` 
 | `node cli.mjs search "drag regression is:pr" --mode issues`           | Find repositories through issues or pull requests.                                                                                                       |
 | `node cli.mjs run --config examples/github.json`                      | Discover and inspect a real GitHub sample without executing donor code.                                                                                  |
 | `node cli.mjs run --docker --agents`                                  | Run the default contract with a container lab, then request three Codex reviews.                                                                         |
-| `node cli.mjs run --config local.json --trusted-local`                | Execute your own reviewed local fixtures. For a working example, change into `demo/` and run `node ../cli.mjs run --config config.json --trusted-local`. |
+| `node cli.mjs run --config local.json --local-only --trusted-local`   | Execute your own reviewed local fixtures. For a working example, change into `demo/` and run `node ../cli.mjs run --config config.json --trusted-local`. |
 | `node cli.mjs demo --docker`                                          | Run the fixture suite inside Docker.                                                                                                                     |
 | `node cli.mjs review`                                                 | Run or replace three reviews for the selected report.                                                                                                    |
 | `node cli.mjs why portable`                                           | Show the evidence and input/output pairs for one ID.                                                                                                     |
@@ -204,7 +231,7 @@ The roles submit independent opinions. They cannot turn a failed requirement int
 | claimed   | A term matched documentation only.                         |
 | unknown   | No usable check or matching evidence was found.            |
 
-A failed mandatory check or excluded known license rejects a donor. Missing mandatory results or unresolved reuse evidence leave a candidate provisional. Only eligible snapshots can be staged. Combined candidates require each donor to pass the reuse filter. A missing module or unavailable runner is recorded as a lab error.
+A failed mandatory check or excluded known license rejects a donor. Missing mandatory results or unresolved reuse evidence leave a candidate provisional. Only eligible snapshots can be staged. Local-only assemblies require each donor to pass the reuse filter. A missing module or unavailable runner is recorded as a lab error.
 
 **Coverage** uses the unrounded share of verified requirement weight for ranking. Rounding applies only to display. Static hints and stars contribute zero verified points. Eligibility comes first. `size` compares sampled source bytes excluding notices, common manifests and text documentation. `simplicity` counts new declared and imported packages. Cost ties fall back to coverage, then static hints and ID. A display tie is not evidence of superiority. Sampled bytes do not measure production bundle size.
 
@@ -224,7 +251,7 @@ node cli.mjs run --config examples/github.json --docker
 
 ## Reports and troubleshooting
 
-Each evaluation creates `.forkenstein/runs/<id>/` under the current directory.
+Full comparisons use `~/.forkenstein/projects/<project-hash>/runs/<id>/`. Override the project-specific data directory with `FORKENSTEIN_HOME`. Use a separate directory for each project. Older project-local data is untouched. To inspect old reports, open their HTML directly.
 
 | Artifact                               | Contents                                                            |
 | -------------------------------------- | ------------------------------------------------------------------- |

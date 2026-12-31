@@ -13,6 +13,12 @@ import { summarize } from "./lib/selection.mjs";
 import { extraCommands, runExtra } from "./lib/commands.mjs";
 import { trace, verify } from "./lib/provenance.mjs";
 const help = `Forkenstein · evidence-based code selection
+  find "feature" [--query alias] [--term symbol] [--language JavaScript] [--json]
+                                    Search public GitHub sources without writing files
+  install-skill                     Install the Codex skill once for this user
+  storage                           Show this project's external data directory
+  run --config -                    Read a JSON contract from stdin
+  --local-only                      Explicitly compare only local data
   demo                              Run the bundled offline comparison
   graph [candidate]                 Inspect JS/TS module relationships
   impact candidate file-or-symbol   Show reverse dependencies
@@ -48,6 +54,8 @@ async function main() {
   const options = Object.fromEntries(
     [
       "help",
+      "json",
+      "local-only",
       "docker",
       "trusted-local",
       "agents",
@@ -60,6 +68,9 @@ async function main() {
       "registry",
     ].map((k) => [k, { type: "boolean" }]),
   );
+  for (const option of ["term", "query"])
+    options[option] = { type: "string", multiple: true };
+  options.language = { type: "string" };
   for (const k of ["config", "run", "entry", "limit", "mode", "out", "cases"])
     options[k] = { type: "string" };
   const {
@@ -76,6 +87,22 @@ async function main() {
     "Invalid output directory",
   );
   const cfgPath = v.config || "forkenstein.json";
+  if (cmd === "storage") return console.log(home);
+  if (cmd === "install-skill")
+    return console.log((await import("./lib/install.mjs")).install());
+  if (cmd === "find") {
+    check(!v["local-only"], "find requires public GitHub access");
+    const { find, display } = await import("./lib/discovery.mjs");
+    const result = await find(arg, {
+      language: v.language,
+      queries: v.query,
+      terms: v.term,
+      limit: Number(v.limit || 20),
+    });
+    console.log(v.json ? JSON.stringify(result, null, 2) : display(result));
+    if (!result.matches.length) process.exitCode = 1;
+    return;
+  }
   if (cmd === "mcp") return (await import("./lib/mcp.mjs")).serve();
   if (cmd === "connect")
     return console.log(
@@ -159,13 +186,18 @@ async function main() {
       },
     );
   } else if (cmd === "run") {
-    const cfg = json(cfgPath);
+    const cfg =
+      cfgPath === "-"
+        ? JSON.parse(fs.readFileSync(0, "utf8").replace(/^\uFEFF/, ""))
+        : json(cfgPath);
+    if (v["local-only"]) cfg.localOnly = true;
     if (v.alternatives) cfg.alternatives = true;
     run = await pipeline(cfg, { mode, refresh: v.refresh });
   } else if (cmd === "challenge") {
     const last = loadRun(v.run);
     const config = structuredClone(last.data.config);
     config.queries = [];
+    config.localOnly = false;
     config.candidates = last.data.rows
       .filter((c) => c.repo || c.local || c.native)
       .map((c) => ({
@@ -220,7 +252,19 @@ async function main() {
     if (data.reviews.some((r) => r.status === "failed")) process.exitCode = 1;
   }
   if (cmd !== "report") {
-    for (const c of data.rows) console.log(c.id, explain(c));
+    if (data.config.githubOnly)
+      console.log(
+        data.rows.some((c) => c.github && c.state === "eligible")
+          ? "GitHub candidates passed the contract"
+          : "No verified GitHub winner. Local solutions cannot substitute.",
+      );
+    for (const c of data.rows) {
+      console.log(c.repo || c.id, explain(c));
+      if (c.github)
+        console.log(
+          c.url + (c.entry || c.coverage.find((x) => x.file)?.file || ""),
+        );
+    }
     for (const e of [
       ...data.discovery.warnings,
       ...data.errors.map((e) => e.id + " " + e.error),
@@ -228,6 +272,7 @@ async function main() {
       console.error(e);
     if (
       !data.rows.length ||
+      (data.config.githubOnly && !data.rows.some((c) => c.github)) ||
       data.errors.length ||
       data.rows.some((c) => c.lab.error)
     )

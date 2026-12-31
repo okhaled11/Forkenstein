@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+- Search GitHub without a config file using `find`. Return commit-pinned source lines, coverage gaps and exclusions. Collapse duplicate commits and upstream forks.
+- Restrict normal winners to direct GitHub candidates. A local wrapper, assembly or native API cannot win when discovery fails. Offline demos have their own explicit mode.
+- Add `install-skill` for one-time Codex installation, stdin contracts and external per-project storage. Existing local reports remain untouched.
+
 ## 2.0.0 — 2027-01-01
 
 - Fixed weighted ranking precision, non-JSON return values and license bytes in size comparisons.

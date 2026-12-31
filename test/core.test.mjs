@@ -77,6 +77,7 @@ function workspace(t) {
   const run = (...args) =>
     spawnSync(process.execPath, [cli, ...args], {
       cwd,
+      env: { ...process.env, FORKENSTEIN_HOME: path.join(cwd, ".forkenstein") },
       encoding: "utf8",
       windowsHide: true,
     });
@@ -122,11 +123,19 @@ test("challenge retains frozen assembly evidence even when new source is unavail
       "-e",
       `globalThis.fetch=async()=>{throw Error("offline")};process.argv=["node","cli","challenge","owner/other"];await import(${JSON.stringify(new URL("../cli.mjs", import.meta.url).href)})`,
     ],
-    { cwd, encoding: "utf8" },
+    {
+      cwd,
+      encoding: "utf8",
+      env: { ...process.env, FORKENSTEIN_HOME: path.join(cwd, ".forkenstein") },
+    },
   );
   assert.equal(result.status, 1);
   assert.equal(data().previousRun, prior.id);
-  assert.deepEqual(data().rows, prior.rows);
+  assert.deepEqual(
+    data().rows.map((r) => r.digest),
+    prior.rows.map((r) => r.digest),
+  );
+  assert(data().rows.every((r) => r.state === "baseline"));
 });
 test("constraints reject missing mandatory criteria and traversal", () => {
   assert.throws(() =>
@@ -236,6 +245,7 @@ test("HTML treats hostile labels as text, init refuses overwrite", (t) => {
   assert.equal(run("init", "x").status, 1);
   const cfg = JSON.parse(read("forkenstein.json"));
   cfg.queries = [];
+  cfg.localOnly = true;
   cfg.feature = "<script>alert(1)</script>";
   fs.writeFileSync(path.join(cwd, "forkenstein.json"), JSON.stringify(cfg));
   assert.equal(run("run").status, 1);
