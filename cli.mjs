@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import { check, json, save, safe, home, root, project } from "./lib/io.mjs";
 import { search, repo } from "./lib/github.mjs";
 import { pipeline, loadRun, stage } from "./lib/pipeline.mjs";
+import { decision } from "./lib/decision.mjs";
 import { rank, explain } from "./lib/engine.mjs";
 import { review } from "./lib/review.mjs";
 import { report } from "./lib/report.mjs";
@@ -14,15 +15,18 @@ import { extraCommands, runExtra } from "./lib/commands.mjs";
 import { trace, verify } from "./lib/provenance.mjs";
 const help = `Forkenstein · evidence-based code selection
   find "feature" [--query alias] [--term symbol] [--language JavaScript] [--json]
+    --pages 2 --inspect 10 --files 16    Bound query pages, repository samples and file reads
                                     Search public GitHub sources without writing files
   install-skill                     Install the Codex skill once for this user
   storage                           Show this project's external data directory
   run --config -                    Read a JSON contract from stdin
   --local-only                      Explicitly compare only local data
   demo                              Run the bundled offline comparison
-  graph [candidate]                 Inspect JS/TS module relationships
+  graph [candidate]                 Inspect JS, TS, Python, Go or Rust references
   impact candidate file-or-symbol   Show reverse dependencies
-  extract candidate [feature]       Plan the dependency closure
+  verdict [--claim id] [--require-winner] [--require-comparison]  Validate a GitHub winner
+  port candidate file.ts           Preview a simple Angular template as JSX
+  extract candidate [feature] [--symbol]       Plan the dependency closure
     --out directory                 Retest and write a new export
   transplant candidate --preview    Check in a detached worktree or scratch directory
   undo directory                    Move an unchanged export to rollback storage
@@ -53,6 +57,9 @@ const help = `Forkenstein · evidence-based code selection
 async function main() {
   const options = Object.fromEntries(
     [
+      "require-comparison",
+      "symbol",
+      "require-winner",
       "help",
       "json",
       "local-only",
@@ -71,7 +78,19 @@ async function main() {
   for (const option of ["term", "query"])
     options[option] = { type: "string", multiple: true };
   options.language = { type: "string" };
-  for (const k of ["config", "run", "entry", "limit", "mode", "out", "cases"])
+  for (const k of [
+    "claim",
+    "config",
+    "run",
+    "entry",
+    "limit",
+    "mode",
+    "out",
+    "cases",
+    "pages",
+    "inspect",
+    "files",
+  ])
     options[k] = { type: "string" };
   const {
     positionals: [cmd, arg, dest],
@@ -98,6 +117,9 @@ async function main() {
       queries: v.query,
       terms: v.term,
       limit: Number(v.limit || 20),
+      pages: Number(v.pages ?? 1),
+      screenLimit: Number(v.inspect ?? 6),
+      maxFiles: Number(v.files ?? 8),
     });
     console.log(v.json ? JSON.stringify(result, null, 2) : display(result));
     if (!result.matches.length) process.exitCode = 1;
@@ -151,7 +173,11 @@ async function main() {
       arg && Number.isInteger(limit) && limit > 0 && limit <= 100,
       "Enter a query and a limit of 1–100",
     );
-    const result = await search({ queries: [{ q: arg, mode: v.mode }], limit });
+    const result = await search({
+      queries: [{ q: arg, mode: v.mode }],
+      limit,
+      pages: Number(v.pages ?? 1),
+    });
     console.log(JSON.stringify(result, null, 2));
     if (result.warnings.length) process.exitCode = 1;
     return;
@@ -254,9 +280,12 @@ async function main() {
   if (cmd !== "report") {
     if (data.config.githubOnly)
       console.log(
-        data.rows.some((c) => c.github && c.state === "eligible")
-          ? "GitHub candidates passed the contract"
-          : "No verified GitHub winner. Local solutions cannot substitute.",
+        decision(data).status === "tie"
+          ? "Tie on measured priorities. No winner."
+          : decision(data).winner
+            ? "Verified GitHub candidate for this sample: " +
+              decision(data).repo
+            : "No verified GitHub winner. Local solutions cannot substitute.",
       );
     for (const c of data.rows) {
       console.log(c.repo || c.id, explain(c));

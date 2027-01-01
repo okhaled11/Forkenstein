@@ -219,7 +219,7 @@ test("court can reverse measured ordering without overwriting original run", (t)
     ],
   });
   const next = read("court", "--cases", "cases.json", "--trusted-local");
-  assert.equal(next.before, "combined");
+  assert.equal(next.before, null); // Combined and native tied on the original contract.
   assert.equal(next.after, "native-basename");
   assert.notEqual(run("report"), first);
   assert(fs.existsSync(first.trim()));

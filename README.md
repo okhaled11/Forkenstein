@@ -1,10 +1,10 @@
 # ⚡ Forkenstein
 
-**v2.1.0** · [MIT License](LICENSE) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+**v2.2.0** · [MIT License](LICENSE) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 **Which implementation fits your project, and what evidence would change that decision?**
 
-Forkenstein is a Node.js CLI and a Codex skill for comparing reusable code. Give it a feature, acceptance cases, and a set of repositories or local modules. It records the exact files it examined, tests compatible JavaScript exports, and explains why one candidate qualified and another fell short. You can also assemble files from multiple donors and test the result as a separate candidate.
+Forkenstein is a Node.js CLI and a Codex skill for comparing reusable code. Give it a feature, acceptance cases, and a set of repositories or local modules. It records the exact files it examined, tests compatible JavaScript, TypeScript and Python functions, and explains why one candidate qualified and another fell short. You can also assemble files from multiple donors and test the result as a separate candidate.
 
 [Quick start](#quick-start) · [Commands](#commands) · [Configuration](#configuration) · [Three agents](#three-agents) · [Decision rules](#decision-rules) · [Safety](#safety)
 
@@ -15,7 +15,7 @@ Forkenstein is a Node.js CLI and a Codex skill for comparing reusable code. Give
 Use Node.js 22.12+ and npm. Run this command from any directory. On Windows you can use `npx.cmd`.
 
 ```sh
-npx --yes --package=https://codeload.github.com/okhaled11/Forkenstein/tar.gz/v2.1.0 forkenstein install-skill
+npx --yes --package=https://codeload.github.com/okhaled11/Forkenstein/tar.gz/v2.2.0 forkenstein install-skill
 ```
 
 Open a new Codex session in any project. Try **$forkenstein find a JavaScript slug generator that handles Unicode. Show the original GitHub files and explain the tradeoffs.** The skill lives in `$CODEX_HOME/skills/forkenstein` or `~/.codex/skills/forkenstein`. Repeating the same install keeps a matching copy. Replacing an earlier Forkenstein installation saves a backup outside the skills directory.
@@ -23,13 +23,28 @@ Open a new Codex session in any project. Try **$forkenstein find a JavaScript sl
 ### Use the CLI directly
 
 ```sh
-npm install -g https://codeload.github.com/okhaled11/Forkenstein/tar.gz/v2.1.0
+npm install -g https://codeload.github.com/okhaled11/Forkenstein/tar.gz/v2.2.0
 forkenstein find "slugify" --language JavaScript --term normalize --term replace
 ```
 
-Already installed the CLI? Run `forkenstein install-skill` to enable the Codex skill. For a manual download use the [versioned ZIP](https://github.com/okhaled11/Forkenstein/archive/refs/tags/v2.1.0.zip), extract it, then run `node cli.mjs install-skill` inside the extracted folder.
+Already installed the CLI? Run `forkenstein install-skill` to enable the Codex skill. For a manual download use the [versioned ZIP](https://github.com/okhaled11/Forkenstein/archive/refs/tags/v2.2.0.zip), extract it, then run `node cli.mjs install-skill` inside the extracted folder.
 
-**What did GitHub actually provide?** `find` searches public repositories using several query variants, screens up to six repositories and examines up to eight files per sample. Add repeated `--query` options for synonyms and `--term` for implementation terms. Use `--json` for metadata, excluded sources, gaps and commit-pinned file links. This is text inspection. A match is a lead for review, never a passing test. Search terms go to GitHub. Use public keywords only.
+**What did GitHub actually provide?** `find` searches public repositories using several query variants, by default screens up to six repositories and examines up to eight files per sample. Add repeated `--query` options for synonyms and `--term` for implementation terms. Use `--json` for metadata, excluded sources, gaps and commit-pinned file links. This is text inspection. A match is a lead for review, never a passing test. Search terms go to GitHub. Use public keywords only.
+
+### Get a decision you can check
+
+```sh
+node cli.mjs find "سحب وإفلات" --language JavaScript --query "sortable list" --term sortable --pages 2 --limit 10 --inspect 8 --files 12 --json
+node cli.mjs run --config examples/github.json --docker
+node cli.mjs verdict
+```
+
+These are independent examples. The saved comparison uses the contract in `examples/github.json`. For your own comparison, take repository names and commit IDs from `find`, set `repo`, `ref`, `entry` and any extra `files` in your contract, and specify observable acceptance cases. Pull the relevant Docker images first. Search alone never produces a saved winner.
+
+- `find` expands a small Arabic and English vocabulary. `--query` adds public search phrases and `--term` narrows implementation evidence. `--pages` accepts 1–10. `--limit`, `--inspect` and `--files` accept 1–100 each. Watch the query log, `scope.partial`, `scope.uninspected` and warnings. Budgeting more requests can exhaust your GitHub quota.
+- `verdict --run ID` checks stored source digests and reports `verified`, `tie` or `insufficient`. A passing sample can be the only candidate. For a competitive claim use `verdict --run ID --claim candidate-id --require-comparison`. This requires a unique passing GitHub candidate at the top and an independently sourced second commit tested on mandatory cases. A mismatch exits nonzero. Use `--require-winner` for a unique GitHub leader without naming it. Offline demos cannot satisfy these assertions.
+- Inspect `verdict.json`, `why candidate-id`, `trace candidate-id file` and the HTML report for evidence and omissions. A requirement without cases appears in `manual`. Mandatory manual work blocks eligibility. Use a trusted project's own UI tests in a preview when needed. Reviewers and tools outside this CLI can bypass the checks. Run the assertion in your CI to enforce the result there.
+- Rerun comparisons made with earlier releases to collect pinned license evidence. Local records assume a trusted storage directory.
 
 **What can win?** In a standard evaluation, only a directly inspected GitHub repository passing the mandatory cases and reuse gate can win. Local code, runtime wrappers and assemblies are comparison-only baselines, even if they pass. No qualifying repository means no verified winner. Use `--local-only` or `"localOnly": true` for a deliberate offline comparison without GitHub inputs. The bundled demo illustrates offline scoring only.
 
@@ -165,10 +180,10 @@ Run `node cli.mjs init "your feature"` and edit the generated file **before eval
 
 - **Sources.** Provide `repo` as `owner/name` and optionally `ref` as a branch, tag or commit SHA. The default branch resolves to a commit before sampling. `entry` and `files` prioritize files for download. The CLI can also pick `index.mjs`, `index.js`, `index.cjs` or the package main field. For a local fixture use `{"id":"mine","local":"fixtures/mine","license":"MIT","entry":"index.mjs"}` and include the actual license text. Paths use forward slashes and are relative to the working directory.
 - **Discovery.** Each `queries` item accepts `q` and `mode`, one of `repositories`, `issues` or `code`. For example, use `{"q":"slugify archived:true language:JavaScript"}` to include an archived-project search. Omit queries for a fixed candidate list. Set only local candidates and omit model calls for an offline job.
-- **Budget.** `limit` defaults to 10 hits per query. `shortlist` defaults to 5 finalists after metadata and source screening, plus explicit candidates. Set `screenLimit` to control the number of source samples. `maxFiles` defaults to 12 sampled files per repository. Each setting accepts 1–100. This is a bounded, single-page search. It does not establish exhaustive GitHub coverage. The report shows omissions, API errors and incomplete responses. Identical upstream commits may be skipped when encountered through forks.
+- **Budget.** `limit` defaults to 10 hits per query. `shortlist` defaults to 5 finalists after metadata and source screening, plus explicit candidates. Set `screenLimit` to control the number of source samples. `maxFiles` defaults to 12 sampled files per repository. Each setting accepts 1–100. Set `pages` to 1–10 per query, default 1. It does not establish exhaustive GitHub coverage. The report shows omissions, API errors and incomplete responses. Identical upstream commits may be skipped when encountered through forks.
 - **Cases.** Define at least one mandatory requirement with a unique ID. A case calls a JavaScript function with JSON `args` and compares its returned JSON value with `expected` using strict deep equality. Use `"export":"parse"` for a named function. The default export is used otherwise. Async functions work. Every case for a requirement must pass. Keep inputs independent because each candidate runs its cases in one process.
 - **Weights.** Use positive values. Set `required:false` for preferences. Search terms are case-insensitive text hints. Match quality depends on the supplied examples.
-- **Reuse policy.** `licenses` is an explicit allowlist of SPDX identifiers. GitHub's repository metadata describes its current classification. The report also looks for license files in the sampled version. Check actual terms and all applicable notices at the pinned commit before reuse. Local identifiers are supplied by the user.
+- **Reuse policy.** `licenses` is an explicit allowlist of SPDX identifiers. Shortlisting can use repository metadata. Eligibility checks GitHub’s license response at the pinned commit against the sampled license text. Conflicting SPDX headers, missing notices or applicable nested notices need review. Check actual terms and all applicable notices at the pinned commit before reuse. Local identifiers are supplied by the user.
 
 ### Assemble multiple donors
 
@@ -246,7 +261,7 @@ node cli.mjs run --config examples/github.json --docker
 - **Default inspection** downloads public source samples without running them. Set `GITHUB_TOKEN` or `GH_TOKEN` in your environment for authenticated GitHub API requests. Code search may require authentication. Search strings are sent to GitHub. Keep private project details out of queries.
 - **Docker** requires a running Linux container engine with the image already pulled. The runner streams files through stdin, with no host directory mounted. It uses a non-root user, a temporary workspace, a read-only root filesystem, disabled networking, dropped capabilities, 256 MB memory, one CPU, a PID limit and a 25-second process deadline. There is no automatic fallback to host execution.
 - **Trusted local** runs code directly with your OS permissions. Use it only for reviewed modules you control. It does not isolate the host. Never point it at untrusted downloads. The built-in offline demo uses this mode for the bundled examples.
-- The lab targets self-contained Node.js modules. It does not install dependencies, transpile TypeScript, launch browsers or execute non-JavaScript source. Keep stdout clear for the result protocol. Timing is single-run diagnostic data. Review hostile or complex code in a dedicated environment.
+- The lab runs self-contained JavaScript, erasable Node TypeScript and Python functions. It does not install dependencies or launch browsers. See [the runtime examples](docs/V2.md#runtime-examples). Keep stdout clear for the result protocol. Timing is single-run diagnostic data. Review hostile or complex code in a dedicated environment.
 - Treat config files, saved runs and local input directories as trusted. Keep them free of secrets. Local fixtures are capped at 200 UTF-8 files and 500,000 bytes per file. Remote sampling skips large files and symlinks. The CLI accepts conservative path names and rejects traversal.
 
 ## Reports and troubleshooting
@@ -262,7 +277,7 @@ Full comparisons use `~/.forkenstein/projects/<project-hash>/runs/<id>/`. Overri
 | `attribution.md`, `sources/`           | Donor references and exact sampled text                             |
 | `run.json`                             | Complete machine-readable evaluation                                |
 
-A nonzero exit can mean invalid input, an unavailable lab, a failed review, a skipped candidate or an empty run. A successful command can still return zero eligible candidates. For CI, explicitly require a successful `stage` or check `rows` in `run.json`. A 403 or 429 from GitHub can indicate a rate limit. Reduce query breadth and inspect the warnings. If an import is missing, include the file and check `entry`. If a case stays unknown, verify that you chose an execution mode and supplied a case.
+A nonzero exit can mean invalid input, an unavailable lab, a failed review, a skipped candidate or an empty run. A successful command can still return zero eligible candidates. For CI, use `verdict --require-winner --require-comparison`. A 403 or 429 from GitHub can indicate a rate limit. Reduce query breadth and inspect the warnings. If an import is missing, include the file and check `entry`. If a case stays unknown, verify that you chose an execution mode and supplied a case.
 
 ## Development
 

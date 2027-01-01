@@ -11,5 +11,8 @@ Bundled parser distributions (MIT)
 - web-tree-sitter 0.25.10, vendor/LICENSE-web-tree-sitter
 - tree-sitter-javascript 0.25.0, vendor/LICENSE-tree-sitter-javascript
 - tree-sitter-typescript 0.23.2, vendor/LICENSE-tree-sitter-typescript
+- tree-sitter-python 0.25.0, vendor/LICENSE-tree-sitter-python
+- tree-sitter-go 0.25.0, vendor/LICENSE-tree-sitter-go
+- tree-sitter-rust 0.24.0, vendor/LICENSE-tree-sitter-rust
 These modules are included for offline analysis. The TypeScript package
 also supplies the TSX grammar. See vendor/manifest.json for checksums.

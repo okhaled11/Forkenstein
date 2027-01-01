@@ -27,3 +27,6 @@ jobs:
           docker pull node:22-alpine
           node cli.mjs demo --docker
           node cli.mjs stage combined docker-output
+          docker pull python:3.13-alpine
+          node cli.mjs run --config examples/python.json --docker
+          node cli.mjs extract math double --symbol --out python-output --docker

@@ -18,6 +18,12 @@ For a normal feature request, search GitHub before designing or coding. Resolve 
 
 Use `find` alone for discovery. It writes no project files or persistent reports. Use the full pipeline only when tests, a saved report, or an export are needed. Feed JSON to `run --config -` over stdin and include explicit public queries or pinned GitHub candidates. Supply acceptance cases before ranking. Use `--docker` for external code when available. If unavailable, keep the recommendation provisional. Use `--local-only` exclusively for explicitly requested local comparisons.
 
+## Validate every winner
+
+Run `verdict --run ID --claim CANDIDATE --require-comparison` with the CLI from this installation before calling a repository the winner. A failed check, missing run or tie means no comparative winner. A lone passing source may be described as passing its own cases. Report retrieved, inspected, independently tested and omitted sources separately. Use exact pinned file URLs. Include failed requests, mandatory manual checks, unresolved licenses, and a counterexample that would change the choice. Explain why each borrowed symbol fits a requirement. A port or a new adapter remains a draft until independently tested.
+
+For sparse results, broaden the synonyms with `--query` and raise `--pages`, `--inspect` or `--files` within the user's budget. Record rate limits. Never retry a rate-limited endpoint in a tight loop.
+
 ## Advanced commands
 
 Read docs/V2.md for advanced commands. Use `tournament`, `confidence`, `genome <id>`, `graph <id>` and `extract <id> <file>` to inspect saved results. Rehearse with `transplant <id> --preview --docker`. Use `undo vendor/helper` to move an unchanged export to rollback storage when requested. Keep model-proposed expected values provisional until reviewed. Do not send private names to external registries without authorization.

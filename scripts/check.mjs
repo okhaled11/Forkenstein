@@ -52,6 +52,9 @@ try {
       encoding: "utf8",
     });
   run("demo");
+  assert.equal(JSON.parse(run("verdict")).winner, "combined");
+  assert.throws(() => run("verdict", "--claim", "combined"));
+  assert.throws(() => run("verdict", "--require-comparison"));
   assert.equal(JSON.parse(run("verify")).length, 3);
   assert.equal(
     JSON.parse(run("trace", "combined", "leaf.mjs"))[0][1].candidate,

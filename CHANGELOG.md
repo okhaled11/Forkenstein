@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0
+
+- Paginated discovery, Arabic and English vocabulary expansion, visible search budgets and omissions.
+- Pinned license text checks, SPDX warnings, tie-aware verdicts and CI assertions for comparative claims.
+- Python, Go and Rust module analysis, Python and erasable TypeScript labs, expected exceptions and manual checklists.
+- Restricted function extraction with provenance and a preview for simple Angular text components.
+
 ## 2.1.0
 
 - Search GitHub without a config file using `find`. Return commit-pinned source lines, coverage gaps and exclusions. Collapse duplicate commits and upstream forks.
