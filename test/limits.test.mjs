@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { search, fetchSource } from "../lib/github.mjs";
-import { expansions } from "../lib/matching.mjs";
+import { references, expansions } from "../lib/matching.mjs";
 import { analyze, walkGraph } from "../lib/graph.mjs";
 import { runLab } from "../lib/lab.mjs";
 import { sliceSymbol } from "../lib/slice.mjs";
@@ -9,6 +9,21 @@ import { angularDraft } from "../lib/port.mjs";
 import { decision } from "../lib/decision.mjs";
 import { licenseIssues, evaluate } from "../lib/engine.mjs";
 import { spawnSync } from "node:child_process";
+test("exact definitions outrank adapters and calls", () => {
+  const hits = references(
+    {
+      files: {
+        "src/Bridge.php": "return new Slugify();",
+        "src/Slugify.php":
+          "class Slugify {\npublic function slugify($value) {}\n}",
+      },
+    },
+    ["slugify"],
+  );
+  assert.equal(hits[0].file, "src/Slugify.php");
+  assert.equal(hits[0].line, 2);
+  assert(hits[0].definition);
+});
 const sha = "a".repeat(40);
 test("pagination keeps global rank and records partial failure", async () => {
   const result = await search(
