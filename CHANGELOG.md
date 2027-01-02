@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.6.0
+
+- Added automatic review routing, scoped evidence, offline payload previews and project-level search and analysis reuse.
+
+## 2.5.0
+
+- Added automated Docker preparation, blocked-run reports and local token comparisons.
+
+## 2.4.0
+
+- Added runtime diagnostics, Windows setup checks and offline Playwright reports for trusted HTML.
+
+## 2.3.0
+
+- Added offline English project reports, source decisions and opt-in GitHub Discussions acknowledgments.
+
 ## 2.2.0
 
 - Paginated discovery, Arabic and English vocabulary expansion, visible search budgets and omissions.

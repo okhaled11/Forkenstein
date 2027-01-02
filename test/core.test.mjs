@@ -221,12 +221,19 @@ test("fetch pins raw URLs and ignores symlinks", async () => {
   );
   assert.deepEqual(Object.keys(src.files), ["index.js"]);
 });
-test("review launches three concurrent calls with identical evidence", async () => {
+test("deep review launches three concurrent calls with role-specific evidence", async () => {
   let active = 0,
     peak = 0;
   const p = new Set();
   const output = await review(
-    { config: {}, rows: [], discovery: {} },
+    {
+      config: {
+        level: "deep",
+        requirements: [{ id: "core", cases: [{ args: [1], expected: 2 }] }],
+      },
+      rows: [],
+      discovery: { queries: ["sample"] },
+    },
     async (role, input) => {
       peak = Math.max(peak, ++active);
       p.add(input);
@@ -236,7 +243,7 @@ test("review launches three concurrent calls with identical evidence", async () 
     },
   );
   assert.equal(peak, 3);
-  assert.equal(p.size, 1);
+  assert.equal(p.size, 3);
   assert.deepEqual(output, ["Scout", "Integrator", "Verifier"]);
 });
 test("HTML treats hostile labels as text, init refuses overwrite", (t) => {

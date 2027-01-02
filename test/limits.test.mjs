@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { search, fetchSource } from "../lib/github.mjs";
 import { references, expansions } from "../lib/matching.mjs";
 import { analyze, walkGraph } from "../lib/graph.mjs";
-import { runLab } from "../lib/lab.mjs";
+import { runLab, pythonRuntime as python } from "../lib/lab.mjs";
 import { sliceSymbol } from "../lib/slice.mjs";
 import { angularDraft } from "../lib/port.mjs";
 import { decision } from "../lib/decision.mjs";
@@ -116,9 +116,6 @@ test("slice retains helpers and notices, runs TS and checks actual exceptions", 
     0,
   );
 });
-const python =
-  process.env.FORKENSTEIN_PYTHON ||
-  (process.platform === "win32" ? "python" : "python3");
 test(
   "Python worker handles values and exceptions",
   { skip: spawnSync(python, ["--version"]).status !== 0 },

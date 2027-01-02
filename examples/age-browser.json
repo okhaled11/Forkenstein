@@ -1,0 +1,119 @@
+{
+  "date": "2027-01-02",
+  "tests": [
+    {
+      "name": "Birthday",
+      "fill": {
+        "[placeholder=DD]": "02",
+        "[placeholder=MM]": "01",
+        "[placeholder=YYYY]": "2000"
+      },
+      "click": ".line button",
+      "expect": {
+        "output div:first-child b": 27,
+        "output div:nth-child(2) b": 0,
+        "output div:last-child b": 0,
+        "#err": ""
+      }
+    },
+    {
+      "name": "Arabic digits",
+      "fill": {
+        "[placeholder=DD]": "٠٣",
+        "[placeholder=MM]": "٠١",
+        "[placeholder=YYYY]": "٢٠٠٠"
+      },
+      "click": ".line button",
+      "expect": {
+        "output div:first-child b": 26,
+        "output div:nth-child(2) b": 11,
+        "output div:last-child b": 30,
+        "#err": ""
+      }
+    },
+    {
+      "name": "End of year",
+      "fill": {
+        "[placeholder=DD]": "31",
+        "[placeholder=MM]": "12",
+        "[placeholder=YYYY]": "2026"
+      },
+      "click": ".line button",
+      "expect": {
+        "output div:first-child b": 0,
+        "output div:nth-child(2) b": 0,
+        "output div:last-child b": 2,
+        "#err": ""
+      }
+    },
+    {
+      "name": "Same day",
+      "fill": {
+        "[placeholder=DD]": "02",
+        "[placeholder=MM]": "01",
+        "[placeholder=YYYY]": "2027"
+      },
+      "click": ".line button",
+      "expect": {
+        "output div:first-child b": 0,
+        "output div:nth-child(2) b": 0,
+        "output div:last-child b": 0,
+        "#err": ""
+      }
+    },
+    {
+      "name": "Future date",
+      "fill": {
+        "[placeholder=DD]": "03",
+        "[placeholder=MM]": "01",
+        "[placeholder=YYYY]": "2027"
+      },
+      "click": ".line button",
+      "expect": {
+        "#err": "تاريخ الميلاد لازم يكون النهارده أو قبله.",
+        "output div:first-child b": "--"
+      }
+    },
+    {
+      "name": "Invalid leap day",
+      "fill": {
+        "[placeholder=DD]": "29",
+        "[placeholder=MM]": "02",
+        "[placeholder=YYYY]": "2023"
+      },
+      "click": ".line button",
+      "expect": {
+        "#err": "تأكد من صحة تاريخ الميلاد.",
+        "output div:first-child b": "--"
+      }
+    },
+    {
+      "name": "Impossible date",
+      "fill": {
+        "[placeholder=DD]": "31",
+        "[placeholder=MM]": "04",
+        "[placeholder=YYYY]": "2000"
+      },
+      "click": ".line button",
+      "expect": {
+        "#err": "تأكد من صحة تاريخ الميلاد.",
+        "output div:first-child b": "--"
+      }
+    },
+    {
+      "name": "Repeated submission",
+      "fill": {
+        "[placeholder=DD]": "02",
+        "[placeholder=MM]": "01",
+        "[placeholder=YYYY]": "2000"
+      },
+      "click": ".line button",
+      "expect": {
+        "output div:first-child b": 27,
+        "output div:nth-child(2) b": 0,
+        "output div:last-child b": 0,
+        "#err": ""
+      }
+    }
+  ]
+}

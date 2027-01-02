@@ -1,0 +1,32 @@
+[
+  {
+    "source": "simple",
+    "file": "index.mjs",
+    "status": "used",
+    "part": "Final segment selection",
+    "target": "combined/leaf.mjs",
+    "reason": "The selector accepts a normalized path and has no imports.",
+    "alternative": "The portable entry performs normalization internally, which would repeat the adapter’s work.",
+    "impact": "The POSIX case passed on its own. Windows paths still need normalization."
+  },
+  {
+    "source": "portable",
+    "file": "normalize.mjs",
+    "status": "used",
+    "part": "Windows separators",
+    "target": "combined/normalize.mjs",
+    "reason": "Converts backslashes before the selector splits the path.",
+    "alternative": "The simple selector only splits on forward slashes.",
+    "impact": "The combined sample returns note.txt for the Windows case that simple failed."
+  },
+  {
+    "source": "portable",
+    "file": "adapter.mjs",
+    "status": "used",
+    "part": "Trailing separators",
+    "target": "combined/index.mjs",
+    "reason": "Removes trailing slashes before calling the selector.",
+    "alternative": "The portable entry returns an empty segment for a/b/.",
+    "impact": "The assembly passes all three sample cases, including the optional trailing slash case."
+  }
+]

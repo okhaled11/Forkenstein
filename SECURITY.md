@@ -2,6 +2,8 @@
 
 ## Version 2 boundaries
 
+- Project reports can contain source excerpts, target details and private notes. Check ignore rules and review before sharing. Keep FORKENSTEIN_THANKS_TOKEN out of project files. Confirmed thanks publish a public GitHub comment with a pinned source link under your account.
+
 - The pinned download cache, module graphs, local receipts and rollback copies are working data. Protect the entire project directory. Do not publish generated runs.
 - A Git worktree shares Git metadata with the checkout. It is not a sandbox. Project checks run local scripts with host privileges only after explicit flags. Inspect the checkout and dependencies first.
 - Audit lookups disclose package names to the selected service. OSV receives exact versions as well. Both query modes are opt-in. Disallow private package names unless authorized.

@@ -7,16 +7,28 @@ import { search, repo } from "./lib/github.mjs";
 import { pipeline, loadRun, stage } from "./lib/pipeline.mjs";
 import { decision } from "./lib/decision.mjs";
 import { rank, explain } from "./lib/engine.mjs";
-import { review } from "./lib/review.mjs";
+import { review, previewReview } from "./lib/review.mjs";
+import { route, briefFind } from "./lib/routing.mjs";
+import { reuseCache } from "./lib/reuse-cache.mjs";
 import { report } from "./lib/report.mjs";
 import { receipt, undo } from "./lib/integration.mjs";
 import { summarize } from "./lib/selection.mjs";
 import { extraCommands, runExtra } from "./lib/commands.mjs";
 import { trace, verify } from "./lib/provenance.mjs";
+import {
+  saveDiscovery,
+  publishLocal,
+  annotate,
+} from "./lib/project-report.mjs";
 const help = `Forkenstein · evidence-based code selection
   find "feature" [--query alias] [--term symbol] [--language JavaScript] [--json]
     --pages 2 --inspect 10 --files 16    Bound query pages, repository samples and file reads
-                                    Search public GitHub sources without writing files
+                                    Use --no-project-report for in-memory discovery
+  doctor [--docker]                 Inspect project and check Docker runtimes
+  agent [--config FILE|-]           Prepare Docker and report, optionally evaluate a contract
+  usage SCRATCH.jsonl SKILL.jsonl   Compare completed Codex JSONL logs locally
+  finish-windows                    Start Docker, pull images and run smoke tests
+  browser FILE --trusted-local --config FILE   Test a reviewed standalone HTML page
   install-skill                     Install the Codex skill once for this user
   storage                           Show this project's external data directory
   run --config -                    Read a JSON contract from stdin
@@ -39,7 +51,10 @@ const help = `Forkenstein · evidence-based code selection
   --project-tests --build           Opt in to worktree tests and npm build
   audit candidate --registry        Check up to 20 public npm packages
   --alternatives                    Include supported built-in API candidates
-  --refresh                         Rebuild cached dependency graphs
+  route "feature" [--config FILE|-] Show chosen review roles and default search budget
+  --level auto|lite|standard|deep    Override routing for discovery, runs and reviews
+  --brief                           Compact find JSON for the assistant
+  --refresh                         Rebuild search, source and analysis caches
   Use --docker or --trusted-local for retesting and previews.
   inspect                           Print the current project profile
   init "feature"                    Write forkenstein.json
@@ -47,8 +62,12 @@ const help = `Forkenstein · evidence-based code selection
   run [--config file] [--docker | --trusted-local] [--agents]
   challenge owner/repo [--entry file] [--docker] [--agents]
   optimize coverage|size|simplicity
-  review                            Request three parallel Codex reviews
+  review [--preview]                Request routed reviews or inspect inputs offline
   report                            Print HTML report path
+  thanks N URL --run ID [--confirm DIGEST]  Preview or publish a GitHub Discussions reply
+  annotate --run ID                 Read project decisions as a JSON array on stdin
+  find, run, challenge              Save a project report unless --no-project-report
+  demo, report, optimize, review    Add --project-report for a local copy
   why candidate                     Show checks and sources
   trace candidate [file]            Follow exact donor files and reasons
   verify                            Check saved snapshots and donor links
@@ -57,6 +76,8 @@ const help = `Forkenstein · evidence-based code selection
 async function main() {
   const options = Object.fromEntries(
     [
+      "project-report",
+      "no-project-report",
       "require-comparison",
       "symbol",
       "require-winner",
@@ -67,6 +88,7 @@ async function main() {
       "trusted-local",
       "agents",
       "refresh",
+      "brief",
       "alternatives",
       "preview",
       "osv",
@@ -79,6 +101,8 @@ async function main() {
     options[option] = { type: "string", multiple: true };
   options.language = { type: "string" };
   for (const k of [
+    "confirm",
+    "level",
     "claim",
     "config",
     "run",
@@ -106,22 +130,123 @@ async function main() {
     "Invalid output directory",
   );
   const cfgPath = v.config || "forkenstein.json";
+  if (v.level) route({}, v.level);
+  if (cmd === "route") {
+    check(arg || v.config, "Supply a feature or --config");
+    const cfg = v.config
+      ? cfgPath === "-"
+        ? JSON.parse(fs.readFileSync(0, "utf8").replace(/^\uFEFF/, ""))
+        : json(cfgPath)
+      : { feature: arg };
+    return console.log(JSON.stringify(route(cfg, v.level), null, 2));
+  }
+  if (cmd === "usage") {
+    const { compareUsage } = await import("./lib/usage.mjs");
+    return console.log(JSON.stringify(compareUsage(arg, dest), null, 2));
+  }
+  if (cmd === "agent") {
+    check(!v["trusted-local"], "The agent never runs candidates on the host");
+    const cfg = v.config
+      ? cfgPath === "-"
+        ? JSON.parse(fs.readFileSync(0, "utf8").replace(/^\uFEFF/, ""))
+        : json(cfgPath)
+      : null;
+    const { prepare, environmentReport } = await import("./lib/agent.mjs");
+    const info = prepare();
+    let report, verdict, runId;
+    if (cfg) {
+      try {
+        const { data } = await pipeline(cfg, {
+          mode: info.ready ? "docker" : undefined,
+          environment: info,
+          level: v.level,
+          refresh: v.refresh,
+        });
+        runId = data.id;
+        verdict = decision(data);
+        report = publishLocal(data.id, data);
+        if (
+          !data.rows.length ||
+          data.errors.length ||
+          data.rows.some((r) => r.lab.error)
+        )
+          process.exitCode = 1;
+      } catch (e) {
+        console.error("Environment report:", environmentReport(info));
+        throw e;
+      }
+    }
+    report ??= environmentReport(info);
+    console.log(JSON.stringify({ ...info, runId, verdict, report }, null, 2));
+    if (!info.ready) process.exitCode = 1;
+    return;
+  }
+  if (cmd === "finish-windows")
+    return (await import("./lib/finish-windows.mjs")).finish();
+  if (cmd === "doctor") {
+    const { doctor } = await import("./lib/diagnostics.mjs");
+    const result = doctor(v.docker);
+    console.log(JSON.stringify(result, null, 2));
+    if (v.docker && !result.ready) process.exitCode = 1;
+    return;
+  }
+  if (cmd === "browser") {
+    check(
+      v["trusted-local"] && !v.docker,
+      "Browser checks require a reviewed --trusted-local HTML file",
+    );
+    const { browserCheck } = await import("./lib/browser.mjs");
+    const plan =
+      cfgPath === "-"
+        ? JSON.parse(fs.readFileSync(0, "utf8").replace(/^\uFEFF/, ""))
+        : json(cfgPath);
+    const result = await browserCheck(arg, plan);
+    console.log(JSON.stringify(result, null, 2));
+    if (!result.pass) process.exitCode = 1;
+    return;
+  }
   if (cmd === "storage") return console.log(home);
   if (cmd === "install-skill")
     return console.log((await import("./lib/install.mjs")).install());
+  const localReport =
+    !v["no-project-report"] &&
+    (v["project-report"] || ["find", "run", "challenge"].includes(cmd));
+  if (cmd === "thanks") {
+    const { thanks } = await import("./lib/thanks.mjs");
+    return console.log(
+      JSON.stringify(await thanks(v.run, arg, dest, v.confirm), null, 2),
+    );
+  }
+  if (cmd === "annotate")
+    return console.log(
+      annotate(
+        v.run,
+        JSON.parse(fs.readFileSync(0, "utf8").replace(/^\uFEFF/, "")),
+      ),
+    );
   if (cmd === "find") {
     check(!v["local-only"], "find requires public GitHub access");
     const { find, display } = await import("./lib/discovery.mjs");
     const result = await find(arg, {
+      level: v.level,
+      cache: localReport ? reuseCache(v.refresh) : undefined,
       language: v.language,
       queries: v.query,
       terms: v.term,
       limit: Number(v.limit || 20),
       pages: Number(v.pages ?? 1),
-      screenLimit: Number(v.inspect ?? 6),
-      maxFiles: Number(v.files ?? 8),
+      screenLimit: v.inspect === undefined ? undefined : Number(v.inspect),
+      maxFiles: v.files === undefined ? undefined : Number(v.files),
     });
-    console.log(v.json ? JSON.stringify(result, null, 2) : display(result));
+    if (localReport) Object.assign(result, saveDiscovery(result));
+    console.log(
+      v.brief
+        ? JSON.stringify(briefFind(result))
+        : v.json
+          ? JSON.stringify(result, null, 2)
+          : display(result),
+    );
+    if (result.report && !v.json && !v.brief) console.log(result.report);
     if (!result.matches.length) process.exitCode = 1;
     return;
   }
@@ -207,6 +332,7 @@ async function main() {
       { ...json(path.join(base, "config.json")), alternatives: v.alternatives },
       {
         refresh: v.refresh,
+        level: v.level,
         base,
         mode: v.docker ? "docker" : "trusted",
       },
@@ -218,7 +344,7 @@ async function main() {
         : json(cfgPath);
     if (v["local-only"]) cfg.localOnly = true;
     if (v.alternatives) cfg.alternatives = true;
-    run = await pipeline(cfg, { mode, refresh: v.refresh });
+    run = await pipeline(cfg, { mode, refresh: v.refresh, level: v.level });
   } else if (cmd === "challenge") {
     const last = loadRun(v.run);
     const config = structuredClone(last.data.config);
@@ -240,7 +366,12 @@ async function main() {
       repo: arg,
       entry: v.entry,
     });
-    run = await pipeline(config, { mode, previous: last });
+    run = await pipeline(config, {
+      mode,
+      previous: last,
+      level: v.level,
+      refresh: v.refresh,
+    });
   } else run = loadRun(v.run);
   const { dir, data } = run;
   if (extraCommands.includes(cmd))
@@ -272,6 +403,15 @@ async function main() {
     cmd === "review" ||
     (v.agents && ["demo", "run", "challenge"].includes(cmd))
   ) {
+    if (v.level || !data.routing) data.routing = route(data.config, v.level);
+    if (cmd === "review" && v.preview) {
+      const preview = previewReview(data);
+      if (localReport) {
+        const { savePreview } = await import("./lib/project-report.mjs");
+        preview.report = savePreview(data, preview);
+      }
+      return console.log(JSON.stringify(preview, null, 2));
+    }
     data.reviews = await review(data);
     report(dir, data);
     for (const r of data.reviews) console.log(r.role, r.status);
@@ -307,7 +447,17 @@ async function main() {
     )
       process.exitCode = 1;
   }
-  console.log(path.join(dir, "report.html"));
+  console.log(
+    localReport
+      ? publishLocal(
+          data.id,
+          data,
+          cmd === "demo"
+            ? json(path.join(import.meta.dirname, "demo/decisions.json"))
+            : undefined,
+        )
+      : path.join(dir, "report.html"),
+  );
 }
 main().catch((e) => {
   console.error("Forkenstein:", e.message);

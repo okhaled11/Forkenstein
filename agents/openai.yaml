@@ -1,4 +1,4 @@
 interface:
   display_name: "Forkenstein"
   short_description: "Find real GitHub implementations with pinned evidence"
-  default_prompt: "Use $forkenstein to search GitHub, compare actual source files, and cite the best matching repository without writing project files."
+  default_prompt: "Use $forkenstein to select a review level, compare pinned GitHub sources and report the evidence."
