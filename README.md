@@ -6,7 +6,20 @@
 
 Forkenstein is a Node.js CLI and a Codex skill for comparing reusable code. Give it a feature, acceptance cases, and a set of repositories or local modules. It records the exact files it examined, tests compatible JavaScript, TypeScript and Python functions, and explains why one candidate qualified and another fell short. You can also assemble files from multiple donors and test the result as a separate candidate.
 
-[Quick start](#quick-start) · [Smart routing](#smart-routing) · [Docker agent](#docker-agent) · [Browser tests](#browser-tests) · [Reports](#reading-a-report) · [AI usage](#measuring-ai-usage) · [Commands](#commands) · [Configuration](#configuration) · [Safety](#safety)
+[Benchmark](#age-calculator-benchmark) · [Quick start](#quick-start) · [Smart routing](#smart-routing) · [Docker agent](#docker-agent) · [Browser tests](#browser-tests) · [Reports](#reading-a-report) · [AI usage](#measuring-ai-usage) · [Commands](#commands) · [Configuration](#configuration) · [Safety](#safety)
+
+## Age calculator benchmark
+
+**All four builds passed 18 browser checks each.** In this v2.6.0 trial, building from scratch used the fewest tokens. Forkenstein automatically selected Lite, which used 456 additional tokens (+3.00%). For this small task, the extra reviewers in Standard and Deep did not improve the measured pass rate.
+
+| Approach | Sessions | Total tokens | Change vs scratch | Elapsed | Checks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| From scratch | 1 | 15,221 | Baseline | 99.27 s | 18/18 |
+| **Lite (automatic)** | **1** | **15,677** | **+3.00%** | **101.20 s** | **18/18** |
+| Standard | 2 | 26,411 | +73.52% | 101.68 s | 18/18 |
+| Deep | 3 | 38,196 | +150.94% | 114.14 s | 18/18 |
+
+These totals include cached input and every participating session. The builds used a fixed task and saved evidence, with one run per approach. The logs did not report monetary cost. See [how we measured the builds](#how-we-measured-the-four-builds) and [historical benchmarks](#historical-benchmarks).
 
 ## Quick start
 
@@ -402,9 +415,41 @@ The runner creates a fresh page at **390 px** and **1280 px**. Tests run sequent
 
 ## Measuring AI usage
 
-**Evidence size, token usage and cost answer different questions.** The following two measurements used the same age-calculator task at different stages of development.
+### How we measured the four builds
 
-### Offline preview in v2.6.0
+We ran one trial per approach with the same Codex configuration and medium reasoning effort. Each builder received the same requirements for a standalone Arabic age calculator. We used separate ephemeral sessions with web search, tools and nested delegation excluded from the task. All four approaches started together, so elapsed times include contention.
+
+The benchmark used the role-specific evidence from `review --preview --level lite`, `standard` and `deep` for the same [pinned reference](https://github.com/okhaled11/Age-Calculator-app/tree/9ca5da5fe2d6034017506bd2dd926d3dbdf70f6b). Its reuse rights were unresolved. Each builder wrote original code. The [routing rules](#smart-routing) selected Lite automatically. We forced the other two levels to measure the extra work.
+
+| Approach | How the build ran |
+| --- | --- |
+| From scratch | One builder received the requirements alone. |
+| Lite | One Generalist built the page with the saved evidence. |
+| Standard | A Verifier suggested edge cases. An Integrator used that advice and the saved evidence to build the page. |
+| Deep | A Scout checked provenance while a Verifier examined edge cases. An Integrator used both responses and the saved evidence. |
+
+This was a controlled build using routed inputs. We supplied the evidence directly and counted every participating Codex session. A full interactive skill invocation can also spend tokens on discovery, reading files, coordination, debugging and preparing reports. The original search and the browser checks were outside the measured sessions.
+
+We ran the [age calculator browser plan](examples/age-browser.json) at 390 and 1280 pixels with the date fixed to 2027-01-02. We targeted the submit button specifically and added a reset check at each width. The 18 checks cover the supplied cases and horizontal overflow. They do not score visual design, accessibility or maintainability.
+
+### Token breakdown
+
+We summed the completed-turn counters across all seven Codex sessions, grouped by approach. Cached input is already part of input. Elapsed time covers the whole approach, including any parallel work.
+
+| Approach | Input | Cached portion | Output | Total | Uncached input + output |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| From scratch | 10,509 | 7,424 | 4,712 | 15,221 | 7,797 |
+| Lite | 10,876 | 7,424 | 4,801 | 15,677 | 8,253 |
+| Standard | 21,856 | 14,848 | 4,555 | 26,411 | 11,563 |
+| Deep | 32,832 | 22,272 | 5,364 | 38,196 | 15,924 |
+
+Standard's Verifier accounted for 10,983 tokens. Deep's Scout and Verifier together accounted for 22,007. This explains most of the difference from Lite. Whether that review effort catches more defects on complex projects requires a separate benchmark.
+
+## Historical Benchmarks
+
+The following measurements used different procedures. Comparing them directly with the four builds above would mix changes in the workflow, cache usage and prompt context.
+
+### Offline evidence preview in v2.6.0
 
 Replaying a saved comparison for an offline age calculator selected Lite. The old review path would have sent the same evidence to three reviewers. The new plan prepared one Generalist request.
 
@@ -431,7 +476,7 @@ Two separate sessions built an offline Arabic age calculator with the same requi
 
 The second session used **229.94% more total tokens**. Excluding all cached input yields **4.64% fewer uncached input plus output tokens**. Cached tokens can still count toward charges or quotas. The runs overlapped, and the original search and independent browser checks were outside both usage logs. This single pair predates v2.6.0 and cannot predict savings for other projects.
 
-### Compare your own runs
+## Compare your own runs
 
 Collect separate Codex JSONL event logs for the same task, model, effort, tools and acceptance criteria. Keep logs out of version control. Repeat trials and record whether caches were warm. Include separate worker and discovery usage if you want end-to-end totals.
 
